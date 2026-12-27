@@ -1,0 +1,10 @@
+Atua como um auditor de AppSec. Faz uma revisão de segurança completa aos ficheiros #file:app.py, #file:index.html, #file:_navigation.html, #file:part1.html, #file:part2.html e #file:part3.html.
+
+Lista TODAS as vulnerabilidades de segurança encontradas numa tabela com as colunas:
+
+Ficheiro e linha/rota
+Tipo de vulnerabilidade e CWE
+Severidade (High / Medium / Low)
+Explicação técnica breve e risco real
+Como corrigir
+Inclui também falhas de lógica de negócio, autenticação, sessão, configuração Flask e exposição de informação (não apenas SQLi e XSS). Guarda a resposta num ficheiro reports/copilot-review.md
