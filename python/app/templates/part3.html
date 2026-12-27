@@ -20,15 +20,11 @@
         <title>DDSS PA2 - Part 1.3</title>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <!--
-        V2 info:
-            - corrected a few naming bugs in the inputs
-            - fixed a few syntax issues in the HTML
-            - added some explanations
-        -->
+        <!-- Contexto histórico do template original; as implementações atuais estão identificadas pelos requisitos 1.3. -->
     </head>
     <body>
         <div align="center">
+            {% include "_navigation.html" %}
 
             <h1>Design and Development of Secure Software</h1>
             <h2>Practical Assignment #2 - Part 1.3</h2>
@@ -46,13 +42,14 @@
 
                 <tr><td>
 
-                        <form action="/part3_vulnerable">
+                        <!-- [Enunciado 1.3, requisito 2.a] Preservar o formulário vulnerável; a rota também aceita POST. -->
+                        <form action="/part3_vulnerable" method="GET">
 
 
                             <table border="1" cellpadding="1" style="font-size: 10pt; width: 400px; background-color:#f1f1f1">
                                 <thead>
                                     <tr>
-                                        <th colspan="2" style="font-size: 12pt;"><b>Part 3.0 - Vulnerable Form</b></th>
+                                        <th colspan="2" style="font-size: 12pt;"><b>Part 1.3 - Vulnerable Form</b></th>
                                     </tr>
                                 </thead>
 
@@ -100,13 +97,13 @@
                                                 <option value="any" selected>Anywhere</option>
                                                 <option value="title">Title</option>
                                                 <option value="authors">Authors</option>
-                                                <option value="desc">Description</option>
-                                                <option value="keys">Keywords</option>
+                                                <option value="description">Description</option>
+                                                <option value="keywords">Keywords</option>
                                                 <option value="notes">Notes</option>
                                             </select>
                                         </td>
                                     </tr>
-                                    <!-- Allow "any," "all," or "phrase" -->
+                                    <!-- [Enunciado 1.3, requisito 2.a] Manter os três modos de correspondência do formulário. -->
                                     <tr>
                                         <td valign="middle">
                                             Match: 
@@ -117,7 +114,7 @@
                                             <input type=radio name="v_radio_match" value="phrase">Exact phrase<br>
                                         </td>
                                     </tr>
-                                    <!-- Date range criteria -->
+                                    <!-- [Enunciado 1.3, requisito 2.a] Manter filtros de período e intervalo de datas. -->
                                     <tr>
                                         <td colspan="2" align="center">Date</td>
                                     </tr>
@@ -193,7 +190,7 @@
                                                 <option value=30>30</option>
                                                 <option value=31>31</option>
                                             </select>
-                                            <!--comma-->,
+                                            <!-- [Enunciado 1.3, requisito 2.a] Separar visualmente os seletores de data. -->,
                                             <input size=4 name="v_sp_start_year">
                                         </td></tr>
                                     <tr>
@@ -248,7 +245,7 @@
                                                 <option value=30>30</option>
                                                 <option value=31>31</option>
                                             </select>
-                                            <!--comma-->,
+                                            <!-- [Enunciado 1.3, requisito 2.a] Separar visualmente os seletores de data. -->,
                                             <input size=4 name="v_sp_end_year">
                                         </td></tr>
 
@@ -257,7 +254,7 @@
                                         <td colspan="2" align="center"> </td>
                                     </tr>
 
-                                    <!-- List box selects number of results to show per page -->
+                                    <!-- [Enunciado 1.3, requisito 2.a] Manter seleção do número de resultados. -->
                                     <tr>
                                         <td valign="middle">
                                             Show: 
@@ -270,14 +267,14 @@
                                                 <option value=50>50</option>
                                                 <option value=100>100</option>
                                             </select> results 
-                                            <!-- Show or hide summaries in search results -->
+                                            <!-- [Enunciado 1.3, requisito 2.a] Manter opção para mostrar ou ocultar descrições. -->
                                             <select name="v_sp_m" size=1>
                                                 <option value=1 selected>with</option>
                                                 <option value=0>without</option>
                                             </select> summaries<br>
                                         </td>
                                     </tr>
-                                    <!-- Sort results by relevance or by date -->
+                                    <!-- [Enunciado 1.3, requisito 2.a] Manter as opções de ordenação permitidas. -->
                                     <tr>
                                         <td valign="middle">
                                             Sort by: 
@@ -310,11 +307,12 @@
                     <td>    
                     </td>
                     <td>
-                        <form action="/part3_correct">
+                        <!-- [Enunciado 1.3, requisito 2.a] POST envia os filtros ao formulário correto sem os colocar na URL. -->
+                        <form action="/part3_correct" method="POST">
                             <table border="1" cellpadding="1" style="font-size: 10pt; width: 400px; background-color:   #f19191">
                                 <thead>
                                     <tr>
-                                        <th colspan="2" style="font-size: 12pt;"><b>Part 3.1 - Correct Form</b></th>
+                                        <th colspan="2" style="font-size: 12pt;"><b>Part 1.3 - Correct Form</b></th>
                                     </tr>
                                 </thead>
 
@@ -358,27 +356,17 @@
                                     <tr><td valign="middle">
                                             Within: 
                                         </td><td><select name="c_search_field" size=1>
-                                                <!--                        
-                                        category_id          int NOT NULL,
-                                        name                 varchar(255) NOT NULL,
-                                        author               varchar(100) NULL,
-                                        notes                text NULL,
-                                        is_recommended       tinyint NULL DEFAULT 0,
-                                        rating               int default 0,
-                                        rating_count         int default 0
-                                                -->
-
-
+                                                <!-- [Enunciado 1.3, requisito 2.a] Usar valores de campos compatíveis com a whitelist do servidor. -->
                                                 <option value="any" selected>Anywhere</option>
                                                 <option value="title">Title</option>
                                                 <option value="authors">Authors</option>
-                                                <option value="desc">Description</option>
-                                                <option value="keys">Keywords</option>
+                                                <option value="description">Description</option>
+                                                <option value="keywords">Keywords</option>
                                                 <option value="notes">Notes</option>
                                             </select>
                                         </td>
                                     </tr>
-                                    <!-- Allow "any," "all," or "phrase" -->
+                                    <!-- [Enunciado 1.3, requisito 2.a] Manter os três modos de correspondência do formulário. -->
                                     <tr>
                                         <td valign="middle">
                                             Match: 
@@ -389,7 +377,7 @@
                                             <input type=radio name="c_radio_match" value="phrase">Exact phrase<br>
                                         </td>
                                     </tr>
-                                    <!-- Date range criteria -->
+                                    <!-- [Enunciado 1.3, requisito 2.a] Manter filtros de período e intervalo de datas. -->
                                     <tr>
                                         <td colspan="2" align="center">Date</td>
                                     </tr>
@@ -465,7 +453,7 @@
                                                 <option value=30>30</option>
                                                 <option value=31>31</option>
                                             </select>
-                                            <!--comma-->,
+                                            <!-- [Enunciado 1.3, requisito 2.a] Separar visualmente os seletores de data. -->,
                                             <input size=4 name="c_sp_start_year">
                                         </td></tr>
                                     <tr>
@@ -520,7 +508,7 @@
                                                 <option value=30>30</option>
                                                 <option value=31>31</option>
                                             </select>
-                                            <!--comma-->,
+                                            <!-- [Enunciado 1.3, requisito 2.a] Separar visualmente os seletores de data. -->,
                                             <input size=4 name="c_sp_end_year">
                                         </td></tr>
 
@@ -529,7 +517,7 @@
                                         <td colspan="2" align="center"> </td>
                                     </tr>
 
-                                    <!-- List box selects number of results to show per page -->
+                                    <!-- [Enunciado 1.3, requisito 2.a] Manter seleção do número de resultados. -->
                                     <tr>
                                         <td valign="middle">
                                             Show: 
@@ -542,14 +530,14 @@
                                                 <option value=50>50</option>
                                                 <option value=100>100</option>
                                             </select> results 
-                                            <!-- Show or hide summaries in search results -->
+                                            <!-- [Enunciado 1.3, requisito 2.a] Manter opção para mostrar ou ocultar descrições. -->
                                             <select name="c_sp_m" size=1>
                                                 <option value=1 selected>with</option>
                                                 <option value=0>without</option>
                                             </select> summaries<br>
                                         </td>
                                     </tr>
-                                    <!-- Sort results by relevance or by date -->
+                                    <!-- [Enunciado 1.3, requisito 2.a] Manter as opções de ordenação permitidas. -->
                                     <tr>
                                         <td valign="middle">
                                             Sort by: 
@@ -579,6 +567,47 @@
                     </td>
                 </tr>
             </table>
+            <!-- [Enunciado 1.3, requisito 1.c] Mostrar erro de validação sem expor detalhes internos. -->
+            {% if message %}
+                <p role="alert">{{ message }}</p>
+            {% endif %}
+
+            <!-- [Enunciado 1.3, requisito 2.b] Apresentar resultados reais com auto-escaping do Jinja. -->
+            <table border="1" cellpadding="4" style="width: 800px">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Authors</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Book date</th>
+                        {% if show_summary %}
+                            <th>Description</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- [Enunciado 1.3, requisito 2.b] Cada linha corresponde a um livro da pesquisa autenticada. -->
+                    {% for title, authors, category, price, book_date, description in books %}
+                        <tr>
+                            <td>{{ title }}</td>
+                            <td>{{ authors }}</td>
+                            <td>{{ category }}</td>
+                            <td>{{ price }}</td>
+                            <td>{{ book_date }}</td>
+                            {% if show_summary %}
+                                <td>{{ description }}</td>
+                            {% endif %}
+                        </tr>
+                    {% else %}
+                        <!-- [Enunciado 1.3, requisito 2.b] Indicar resultado vazio em vez de conteúdo estático. -->
+                        <tr>
+                            <td colspan="{{ 6 if show_summary else 5 }}">No books found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
         </div>
     </body>
 </html>
