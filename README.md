@@ -1,59 +1,58 @@
-# MEC SS - Assignment 2
+# MEC SS - Assignment 2: Secure Coding and Vulnerability Detection
 
-The code and resources available in this repository are to be used in the scope of the _SS_ course.
+**Unidade Curricular:** Software Seguro (MEC / DEI / FCTUC)  
+**Ano Letivo:** 2026/2027  
 
-**Important:** these sources are merely suggestions of implementations.
-You should modify everything you deem as necessary and be responsible for all the content that is delivered.
+## Identificação do Estudante (Trabalho Individual)
 
-The main purpose of this repository is to provide help with the initial setup of the applications that must be developed for the assignment. In particular, all the projects available are totally automated to be easily deployed in third-party setups with the help of a tool (in this case docker or maven, depending on the project).
+- **Nome:** José Augusto Azevedo
+- **Email:** uc2026146751@student.uc.pt
+- **Repositório:** https://github.com/joseaaz/mec-ss-2026-a2
 
-_The contents of this repository do not replace the proper reading of the assignment description._
+---
 
-## Overview of the Contents
+## Descrição da Solução
 
-In this repository you will find the supporting resources for Assignment 2 of MEC-SS 2026/2027.
+Foi desenvolvida uma aplicação web em **Python (Flask)** com base de dados **PostgreSQL**, totalmente contentorizada através de **Docker** e **Docker Compose**.
 
-- [**`PostgreSQL`**](postgresql) - Database ready to run in a docker container with or without the help of the docker-compose tool;
-- [**`Python`**](python) - Source code of web application template in python with Docker container configured. Ready to run in docker-compose with PostgreSQL
-  - [`app/`](python/app) folder is mounted to allow developing with container running
-- [**`Java`**](java) - Source code of web application template in java/spark with Docker container configured. Ready to run in docker-compose with PostgreSQL or in your favorite IDE.
-- [**`NodeJS`**](nodejs) - Source code of web application template in nodejs with Docker container configured. Ready to run in docker-compose with PostgreSQL
-  - [`src/`](nodejs/src) folder is mounted for developing with container running
-- [**`php`**](php) - Source code of web application template in php with Docker container configured. Ready to run in docker-compose with PostgreSQL
-  - [`htdocs/`](php/htdocs) folder is mounted for developing with container running
-- [**`interfaces`**](interfaces) - the html interfaces mentioned in the assignment description. Necessary html interfaces in case other language/framework is adopted.
-- [**`docker-compose`**](.) - Files that start the demo Python, Java, NodeJS and php applications together with a PostgreSQL database;
+Para cada funcionalidade do Exercício 1 foram implementadas duas versões lado a lado — uma **vulnerável** (para demonstração e testes) e outra **segura** (aplicando boas práticas de codificação segura):
 
-## Requirements
+1. **Parte 1.1 — Autenticação (`/part1.html`)**
+   - **Vulnerável (`/part1_vulnerable`):** SQL Injection em `v_username` e `v_password` e enumeração de utilizadores (mensagens distintas).
+   - **Segura (`/part1_correct`):** Queries parametrizadas (`%s`), hashing de passwords com PBKDF2-HMAC-SHA256 (600 000 iterações e *salt* aleatório), comparação em tempo constante (`hmac.compare_digest`), mensagem de erro genérica e rotas de registo (`/register`) e logout (`/logout`).
 
-To execute this project it is required to have installed:
+2. **Parte 1.2 — Mensagens (`/part2.html`)**
+   - Acesso protegido por `@login_required`.
+   - **Vulnerável (`/part2_vulnerable`):** SQL Injection via delimitador *dollar-quoted* (`$$`), ausência de proteção CSRF e Stored XSS (`{{ msg | safe }}`).
+   - **Segura (`/part2_correct`):** Validação de token Anti-CSRF por sessão (`hmac.compare_digest`), validação de tamanho no servidor (máx. 256 caracteres), query parametrizada e auto-escaping do Jinja2.
 
-- `docker`
-- `docker-compose`
-- `maven` only if you opt for the [java](java) option
+3. **Parte 1.3 — Pesquisa Avançada de Livros (`/part3.html`)**
+   - Acesso protegido por `@login_required`.
+   - **Vulnerável (`/part3_vulnerable`):** SQL Injection nos filtros de texto, preços, datas, ordenação e limite.
+   - **Segura (`/part3_correct`):** Queries parametrizadas, validação de tipos/intervalos (preços e datas com `datetime.date`) e *allowlists* para categorias, colunas de pesquisa, limite de resultados e ordenação.
 
-## Development
+---
 
-You should select one of the options or add your own.
-Then you just need to develop inside the folder and run the script (e.g. [`./docker-compose-php-psql.sh`](docker-compose-php-psql.sh)) to have both the server and the database running.
+## Como Executar a Aplicação
 
-[`Python`](python), [`php`](php) and [`NodeJS`](nodejs) allow you to be developing while the containers are running, and the sources are continuously being integrated.
+### Requisitos
+- Docker e Docker Compose
 
-In the case of [`Java`](java) we suggest that you have the container of the database running and you develop from your favourite IDE. 
-Only for delivery you need the code to be working inside the `docker` image.
-All IDEs support `maven`, and if your program works with `maven` it should be OK. Ask for the help of the professors if you face difficulties. 
+### Passos
+1. Na raiz do repositório, iniciar os contentores Python e PostgreSQL: 
+   docker compose -f docker-compose-python-psql.yml up -d
+
+### Aceder à aplicação
+
+. Aplicação: http://localhost:8080/
+. Autenticação (1.1): http://localhost:8080/part1.html
+. Mensagens (1.2): http://localhost:8080/part2.html
+. Pesquisa de Livros (1.3): http://localhost:8080/part3.html
 
 
-**Delete everything you are not planing to you in your assignment.**
+Para parar os contentores:
+    docker compose -f docker-compose-python-psql.yml down
 
-In `Linux` deployments you must confirm that you have `docker` installed and running, use the command `ps ax | grep dockerd` to check if `dockerd` is running, which is the process that manages containers.
-You should run your commands as superuser, and therefore you should prefix your `docker`/`docker-compose` commands with `sudo` (e.g. `sudo ./docker-compose-php-psql.sh`).
 
-## Web browser access
+---
 
-After the required commands and having started the web application, they will available on your browser at:
-
-- NodeJs version: http://localhost:8080;
-- Python version: http://localhost:8080;
-- PHP version: http://localhost:8080;
-- Java version: http://localhost:8080;
