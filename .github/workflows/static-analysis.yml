@@ -2,9 +2,9 @@ name: Static Security Analysis
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "feature/2fa-challenge" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "feature/2fa-challenge"]
 
 jobs:
   semgrep:
