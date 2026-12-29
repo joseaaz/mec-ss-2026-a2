@@ -6,9 +6,9 @@ from python:3.12-alpine3.18
 
 RUN apk update && apk add postgresql-dev gcc python3-dev musl-dev
 
-run pip install flask==3.0.0
+COPY requirements.txt ./
 
-run pip install psycopg2-binary
+RUN pip install --no-cache-dir -r requirements.txt
 
 copy . /app
 

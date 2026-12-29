@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Ativar autenticação de dois fatores</title>
+</head>
+<body>
+  <div align="center">
+    {% include "_navigation.html" %}
+
+    <!-- [TOTP] Confirmar o utilizador criado e indicar que o 2FA já está ativo na BD. -->
+    <h1>Registo concluído</h1>
+    <p>Conta: <strong>{{ username }}</strong></p>
+    <p>A autenticação de dois fatores está ativa. Adicione a conta ao Google Authenticator ou Authy.</p>
+
+    <!-- [TOTP] Mostrar o segredo em texto como alternativa à leitura do QR. -->
+    <p>Segredo TOTP: <code>{{ totp_secret }}</code></p>
+
+    <!-- [TOTP] QR image usa uma data URI gerada pelo servidor, sem ficheiro estático separado. -->
+    <img alt="QR code TOTP" src="{{ totp_qr }}" width="220" height="220">
+
+    <p><a href="/part1.html">Ir para o login seguro</a></p>
+  </div>
+</body>
+</html>

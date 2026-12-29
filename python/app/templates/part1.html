@@ -33,21 +33,31 @@
                 <b>Important:</b> these sources are merely suggestions of implementations. 
                 You should modify everything you deem as necessary and be responsible for all the content that is delivered.
                 <em>The contents of this repository do not replace the proper reading of the assignment description.</em>
-                <br><br>
-                <br>Exemplos sql injection: <br>' OR '1'='1
-                <br>root' --
+             
+                <!-- <br>Exemplos sql injection: <br>' OR '1'='1
+                <br>root' -->
             </div>
             <br>
             <br>
 
             <!-- [Enunciado 1.1, requisito 2] Apresentar feedback de sucesso ou erro no mesmo template. -->
             {% if message %}
-                <p role="status">{{ message }}</p>
+                <!-- [Sucesso] Destacar o login concluído numa caixa verde, em negrito e centralizada. -->
+                {% if message == 'Login efetuado com sucesso.' %}
+                    <p role="status" style="width: 320px; margin: 1rem auto; padding: 12px 16px; border: 2px solid #198754; border-radius: 8px; background-color: #d1e7dd; color: #0f5132; font-size: 1.1rem; font-weight: bold; text-align: center;">
+                        ✓ {{ message }}
+                    </p>
+                {% else %}
+                    <!-- [Erro] Manter mensagens diferentes numa caixa neutra, mas visível. -->
+                    <p role="alert" style="width: 320px; margin: 1rem auto; padding: 10px 16px; border: 1px solid #842029; border-radius: 6px; background-color: #f8d7da; color: #842029; text-align: center;">
+                        {{ message }}
+                    </p>
+                {% endif %}
             {% endif %}
             <!-- [Enunciado 1.1, requisito 2] Manter o registo acessível; a navegação comum gere o logout. -->
             <p><a href="/register">Registar utilizador</a></p>
 
-
+{% if not session.get("user") %}
             <!-- [Enunciado 1.1, requisito 2] Manter campos da demonstração vulnerável; GET corresponde à rota existente. -->
             <form action="/part1_vulnerable" method="GET">
                 <table  border="1" cellpadding="1" style="width: 300px; background-color:#f1f1f1">
@@ -105,6 +115,7 @@
                     </tbody>
                 </table>
             </form> 
+          {% endif %}
         </div>
     </body>
 </html>
