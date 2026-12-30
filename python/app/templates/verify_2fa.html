@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Verificação 2FA</title>
+</head>
+<body>
+  <div align="center">
+    {% include "_navigation.html" %}
+
+    <!-- [2FA] Esta página só é acessível quando existe um utilizador pendente na sessão. -->
+    <h1>Verificação de dois fatores</h1>
+
+    <!-- [Feedback] Mostrar erros neutros e o contador restante sem divulgar detalhes internos. -->
+    {% if message %}<p role="alert">{{ message }}</p>{% endif %}
+
+    <!-- [CSRF] POST envia um token ligado à sessão do utilizador pendente. -->
+    <form action="/verify_2fa" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Código TOTP
+        <input type="text" name="totp_code" inputmode="numeric" autocomplete="one-time-code"
+               pattern="[0-9]{6}" maxlength="6" required>
+      </label>
+      <button type="submit">Verificar</button>
+    </form>
+
+    <!-- [Segurança] Permitir abandonar o fluxo pendente e repetir o login completo. -->
+    <p><a href="/logout">Cancelar e voltar ao login</a></p>
+  </div>
+</body>
+</html>

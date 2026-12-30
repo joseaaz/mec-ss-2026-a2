@@ -2,17 +2,22 @@
 # -*- coding: utf-8 -*-
 
 # [Enunciado 1.1, pontos 1-3] Importar as ferramentas de hash, comparação e sessão usadas na autenticação.
+import base64
 import hashlib
 import hmac
 import logging
 import math
 import os
+import re
 import secrets
 from datetime import date, timedelta
 from functools import wraps
+import io
 
 from flask import Flask, render_template, render_template_string, request, redirect, session
 import psycopg2
+import pyotp
+import qrcode
 
 
 # [Enunciado 1.1, ponto 1] Criar a aplicação antes de configurar chave e opções de sessão.
@@ -91,12 +96,14 @@ def home():
 
 @app.route("/part1.html", methods=['GET'])
 def login():
-    return render_template("part1.html");
+    # [Mensagem pós-login] Ler a mensagem guardada na sessão e removê-la para não repetir ao atualizar.
+    message = session.pop("login_message", None)
+    return render_template("part1.html", message=message);
 
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-    # [Enunciado 1.1, ponto 4] Mostrar formulário de registo no GET sem criar template adicional.
+    # [Registo] No pedido GET, apresentar o formulário básico sem alterar a base de dados.
     if request.method == "GET":
         return render_template_string("""
             <!doctype html>
@@ -104,9 +111,7 @@ def register():
               <head><meta charset="utf-8"><title>Registo</title></head>
               <body>
                 <h1>Registar utilizador</h1>
-                <!-- [Enunciado 1.1, ponto 4] Dar feedback sem expor detalhes internos da base de dados. -->
                 {% if message %}<p role="status">{{ message }}</p>{% endif %}
-                <!-- [Enunciado 1.1, ponto 4] Pedir os campos necessários para criar uma conta básica. -->
                 <form method="POST">
                   <label>Username <input name="username" maxlength="32" required></label>
                   <label>Password <input type="password" name="password" required></label>
@@ -117,29 +122,45 @@ def register():
             </html>
         """, message=None)
 
-    # [Enunciado 1.1, ponto 4] Validar campos do registo e respeitar o limite de username do schema.
+    # [Registo] Validar ambos os campos e respeitar o limite real da coluna username.
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
     if not username or len(username) > 32 or not password:
-        # [Enunciado 1.1, ponto 4] Rejeitar campos vazios ou username acima do limite da tabela users.
         return render_template_string("""
             <!doctype html><html lang="pt"><meta charset="utf-8">
             <title>Registo</title><p role="alert">Username ou password inválidos.</p>
             <a href="/register">Tentar novamente</a>
         """), 400
 
-    # [Enunciado 1.1, ponto 4] Guardar hash/salt e parametrizar o INSERT para impedir SQL Injection no registo.
+    # [Segurança] Derivar uma password forte com salt aleatório antes de guardar na BD.
     password_hash, salt = hash_password(password)
+
+    # [TOTP] Gerar um segredo Base32 exclusivo para esta nova conta.
+    totp_secret = pyotp.random_base32()
+    totp = pyotp.TOTP(totp_secret)
+    totp_uri = totp.provisioning_uri(name=username, issuer_name="DDSS Assignment 2")
+
+    # [TOTP] Renderizar o QR diretamente como uma data URI PNG.
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M)
+    qr.add_data(totp_uri)
+    qr.make(fit=True)
+    qr_image = qr.make_image(fill_color="black", back_color="white")
+    qr_buffer = io.BytesIO()
+    qr_image.save(qr_buffer, format="PNG")
+    totp_qr = "data:image/png;base64," + base64.b64encode(qr_buffer.getvalue()).decode("ascii")
+
     conn = get_db()
     try:
         with conn.cursor() as cur:
+            # [TOTP] Guardar segredo e ativar a autenticação de dois fatores na criação da conta.
             cur.execute(
-                "INSERT INTO users (username, password, salt) VALUES (%s, %s, %s)",
-                (username, password_hash, salt),
+                "INSERT INTO users (username, password, salt, totp_secret, totp_enabled) "
+                "VALUES (%s, %s, %s, %s, TRUE)",
+                (username, password_hash, salt, totp_secret),
             )
         conn.commit()
     except psycopg2.IntegrityError:
-        # [Enunciado 1.1, ponto 4] Reverter a transação se username duplicar a chave primária.
+        # [Segurança] Evitar exceções internas e informar duplicação da chave primária.
         conn.rollback()
         return render_template_string("""
             <!doctype html><html lang="pt"><meta charset="utf-8">
@@ -147,10 +168,16 @@ def register():
             <a href="/register">Tentar novamente</a>
         """), 409
     finally:
-        # [Enunciado 1.1, ponto 4] Libertar a ligação à base de dados mesmo em caso de erro.
+        # [Infraestrutura] Libertar sempre a ligação à base de dados.
         conn.close()
 
-    return render_template("part1.html", message="Registo concluído. Já pode iniciar sessão.")
+    # [TOTP] Mostrar a confirmação e permitir configurar uma aplicação autenticadora.
+    return render_template(
+        "register_2fa.html",
+        username=username,
+        totp_secret=totp_secret,
+        totp_qr=totp_qr,
+    )
 
 
 @app.route("/logout")
@@ -230,7 +257,7 @@ def part1_vulnerable():
 
 @app.route("/part1_correct", methods=["POST"])
 def part1_correct():
-    # [Enunciado 1.1, ponto 6] Ler c_username/c_password sem registar a password.
+    # [Login seguro] Ler credenciais apenas do corpo POST, nunca da URL.
     username = request.form.get("c_username", "").strip()
     password = request.form.get("c_password", "")
     row = None
@@ -240,36 +267,134 @@ def part1_correct():
             conn = get_db()
             try:
                 with conn.cursor() as cur:
+                    # [Login seguro] Parametrizar o username para impedir SQL Injection.
                     cur.execute(
-                        # [Enunciado 1.1, ponto 6] Usar placeholder para separar os dados da instrução SQL.
-                        "SELECT username, password, salt FROM users WHERE username = %s",
+                        "SELECT username, password, salt, totp_secret, totp_enabled "
+                        "FROM users WHERE username = %s",
                         (username,),
                     )
                     row = cur.fetchone()
             finally:
                 conn.close()
         except psycopg2.Error:
-            # [Enunciado 1.1, ponto 6] Registar apenas falha técnica, sem credenciais submetidas.
+            # [Segurança] Não revelar detalhes técnicos nem credenciais submetidas.
             logger.warning("Database error during correct login")
 
     valid_login = False
+    totp_secret = None
+    totp_enabled = False
     if row is not None:
-        # [Enunciado 1.1, ponto 6] Recalcular com o salt da conta e comparar em tempo constante.
-        stored_username, stored_hash, salt = row
+        # [Login seguro] Recalcular o hash PBKDF2 com o salt da conta.
+        stored_username, stored_hash, salt, totp_secret, totp_enabled = row
         candidate_hash, _ = hash_password(password, salt)
+        # [Segurança] Comparar o resultado em tempo constante para reduzir timing attacks.
         valid_login = hmac.compare_digest(candidate_hash, stored_hash)
 
     if not valid_login:
-        # [Enunciado 1.1, ponto 6] Usar mensagem genérica para não revelar se o username existe.
+        # [Segurança] Responder de forma genérica sem distinguir utilizador ou password.
         return render_template(
             "part1.html", message="Invalid username and/or password"
         ), 401
 
-    # [Enunciado 1.1, ponto 6] Limpar a sessão anterior antes de definir o utilizador autenticado.
-    session.clear()
-    session["user"] = stored_username
-    return render_template("part1.html", message="Login efetuado com sucesso.")
+    # [Compatibilidade] Contas antigas ou sem ativação não recebem acesso até terem TOTP.
+    if not totp_enabled or not totp_secret:
+        return render_template(
+            "part1.html",
+            message="Esta conta ainda não tem autenticação de dois fatores ativada.",
+        ), 403
 
+    # [2FA] Limpar qualquer sessão antiga e guardar apenas o utilizador pendente.
+    # A autenticação completa só acontece depois de validar o código TOTP.
+    session.clear()
+    session["pending_2fa_user_id"] = stored_username
+    session["2fa_attempts"] = 0
+    return redirect("/verify_2fa")
+
+
+@app.route("/verify_2fa", methods=["GET", "POST"])
+def verify_2fa():
+    # [2FA] Bloquear acesso direto se o utilizador ainda não passou pela password.
+    pending_user = session.get("pending_2fa_user_id")
+    if not pending_user:
+        return redirect("/part1.html")
+
+    # [CSRF] GET cria um token novo associado à sessão pendente.
+    if request.method == "GET":
+        session["2fa_csrf_token"] = secrets.token_hex(32)
+        return render_template(
+            "verify_2fa.html",
+            csrf_token=session["2fa_csrf_token"],
+            message=None,
+        )
+
+    # [CSRF] Validar o token enviado contra o token da sessão em tempo constante.
+    submitted_token = request.form.get("csrf_token", "")
+    session_token = session.get("2fa_csrf_token", "")
+    if not session_token or not hmac.compare_digest(submitted_token, session_token):
+        return render_template(
+            "verify_2fa.html",
+            csrf_token=session_token,
+            message="Token CSRF inválido.",
+        ), 403
+
+    # [2FA] Aceitar apenas uma sequência numérica de exatamente seis dígitos.
+    code = request.form.get("totp_code", "").strip()
+    if not re.fullmatch(r"\d{6}", code):
+        return render_template(
+            "verify_2fa.html",
+            csrf_token=session_token,
+            message="Introduza um código TOTP válido de seis dígitos.",
+        ), 400
+
+    try:
+        conn = get_db()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT totp_secret, totp_enabled FROM users WHERE username = %s",
+                    (pending_user,),
+                )
+                row = cur.fetchone()
+        finally:
+            conn.close()
+    except psycopg2.Error:
+        logger.warning("Database error during 2FA verification")
+        return render_template(
+            "verify_2fa.html",
+            csrf_token=session_token,
+            message="Não foi possível verificar o código.",
+        ), 500
+
+    # [2FA] Só concluir se a conta estiver ativa e possuir um segredo configurado.
+    if not row or not row[1] or not row[0]:
+        session.clear()
+        return redirect("/part1.html")
+
+    totp_secret = row[0]
+    valid_code = pyotp.TOTP(totp_secret).verify(code, valid_window=1)
+
+    if not valid_code:
+        # [Tentativas] Incrementar o contador guardado na sessão e bloquear após cinco falhas.
+        attempts = int(session.get("2fa_attempts", 0)) + 1
+        session["2fa_attempts"] = attempts
+        if attempts >= 5:
+            # [Segurança] Esvaziar o estado pendente para obrigar a repetir login/password.
+            session.clear()
+            return redirect("/part1.html")
+
+        remaining = 5 - attempts
+        return render_template(
+            "verify_2fa.html",
+            csrf_token=session_token,
+            message=f"Código inválido. Tentativas restantes: {remaining}",
+        ), 401
+
+    # [Sessão] Só neste ponto a autenticação é concluída.
+    session.clear()
+    session["user"] = pending_user
+    # [Retorno ao formulário] Voltar ao part1.html, tal como os outros fluxos de login desta página.
+    session["login_message"] = "Login efetuado com sucesso."
+    return redirect("/part1.html")
 
 
 # [Enunciado 1.2, ponto 1.a] Proteger o acesso ao formulário e ao histórico de mensagens.
@@ -663,12 +788,23 @@ def demo():
 ## [Infraestrutura] Ligação partilhada às rotas de base de dados
 ##########################################################
 
+def ensure_totp_schema(db):
+    # [Migração] Adicionar as colunas sem falhar caso já existam numa instalação anterior.
+    with db.cursor() as cur:
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret VARCHAR(32)")
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN DEFAULT FALSE")
+    db.commit()
+
+
 def get_db():
+    # [Infraestrutura] Usar as mesmas credenciais configuradas no Docker Compose/PostgreSQL.
     db = psycopg2.connect(user = "ddss-database-assignment-2",
                 password = "ddss-database-assignment-2",
                 host = "db",
                 port = "5432",
                 database = "ddss-database-assignment-2")
+    # [Migração] Garantir compatibilidade com volumes PostgreSQL já inicializados.
+    ensure_totp_schema(db)
     return db
 
 
@@ -697,6 +833,23 @@ if __name__ == "__main__":
     logger.addHandler(ch)
 
     logger.info("\n---------------------\n\n")
+
+    # [Arranque] Executar a migração idempotente assim que PostgreSQL estiver pronto.
+    import time
+    migration_ready = False
+    for attempt in range(10):
+        try:
+            startup_db = get_db()
+            startup_db.close()
+            migration_ready = True
+            logger.info("Esquema TOTP migrado com sucesso.")
+            break
+        except psycopg2.Error:
+            logger.warning("PostgreSQL ainda não está pronto; nova tentativa %s/10.", attempt + 1)
+            time.sleep(1)
+
+    if not migration_ready:
+        logger.error("Não foi possível executar a migração TOTP no arranque.")
 
     app.run(host="0.0.0.0", debug=True, threaded=True)
 
