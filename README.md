@@ -23,6 +23,7 @@ Para cada funcionalidade foram implementadas duas versões lado a lado — uma *
 1. **Parte 1.1 — Autenticação (`/part1.html`)**
    - **Vulnerável (`/part1_vulnerable`):** SQL Injection em `v_username` e `v_password`, credenciais enviadas por `GET` (CWE-598) e enumeração de utilizadores (mensagens distintas).
    - **Segura (`/part1_correct`):** Queries parametrizadas (`%s`), *hashing* com `PBKDF2-HMAC-SHA256` (600 000 iterações e *salt* aleatório de 16 bytes), comparação em tempo constante (`hmac.compare_digest`), mensagem de erro genérica, cookies `HttpOnly`/`SameSite=Lax`, e rotas de registo (`/register`) e *logout* (`/logout`).
+   - **Challenge — Autenticação de Dois Fatores (2FA via TOTP, RFC 6238):** Implementada na versão segura com `pyotp` e `qrcode[pil]` (com migração idempotente `ensure_totp_schema` no arranque para as colunas `totp_secret` e `totp_enabled`). No registo (`/register` → `register_2fa.html`) é apresentado o QR code e o segredo Base32 para apps autenticadoras (Google Authenticator, Authy, FreeOTP). No login (`/part1_correct` → `/verify_2fa`), após validar a password, é criada uma sessão intermédia (`pending_2fa_user_id`), exigindo o código de 6 dígitos com proteção Anti-CSRF (`hmac.compare_digest`) e limite de tentativas falhadas na sessão.
 
 2. **Parte 1.2 — Mensagens (`/part2.html`)** — protegida por `@login_required`
    - **Vulnerável (`/part2_vulnerable`):** SQL Injection via delimitador *dollar-quoted* (`$$`), ausência de proteção CSRF (aceita `GET`/`POST`) e Stored XSS (`{{ msg | safe }}`).
@@ -60,6 +61,9 @@ docker compose -f docker-compose-python-psql.yml up -d
 - **Autenticação (1.1):** http://localhost:8080/part1.html
 - **Mensagens (1.2):** http://localhost:8080/part2.html
 - **Pesquisa de Livros (1.3):** http://localhost:8080/part3.html
+
+Primeiro acesso (2FA): criar uma conta em /register, adicionar o QR code (ou o segredo Base32) a uma app autenticadora (Google Authenticator, Authy, FreeOTP) e iniciar sessão em /part1_correct.
+
 
 ### Parar os contentores
 
