@@ -86,7 +86,9 @@ python poc/exploit_poc_part2.py
 
 ## Entregáveis e Estrutura Relevante
 
-- `reports/2026-2027_SS_Assignment2_uc2026146751.pdf` — Relatório final (inclui justificação das ferramentas, análise TP/FP/FN segundo Antunes & Vieira 2015 e Apêndice A com todos os alertas).
-- `reports/Analise_SAST_DAST_Exercicio2-v2.xlsx` — Folha de cálculo com as tabelas detalhadas de classificação e métricas.
+- `reports/2026-2027_SS_Assignment2_uc2026146751.pdf` — Relatório final (inclui justificação das ferramentas, análise TP/FP/FN segundo Antunes & Vieira 2015, secção 2.4 de 2FA TOTP e Apêndice A com todos os alertas).
+- `reports/Analise_SAST_DAST_Exercicio2-v4.xlsx` — Folha de cálculo final com as tabelas detalhadas de classificação e métricas (pós-2FA).
+- `reports/copilot-review-after-2fa.md` — Registo da revisão semântica assistida por LLM (GitHub Copilot Chat).
+- `reports/SAST_results/` — Artefactos JSON/SARIF e respetivos arquivos (incluindo execuções `before_2fa` e `after_2fa`).
 - `poc/` — Scripts Python e evidências dos PoCs.
 - `.github/workflows/static-analysis.yml` — Pipeline de análise estática em GitHub Actions.
